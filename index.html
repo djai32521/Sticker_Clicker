@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스티커 클리커 — 눌러서 뽑고 3D 물건에 붙이는 꾸미기 클리커 게임</title>
+<meta name="description" content="프레스를 두드려 다이컷 스티커를 뽑고, 텀블러부터 캠핑카까지 3D 물건 다섯 개를 꾸며 의뢰를 끝내는 무료 클리커 게임. 겹치지 않게, 같은 종류끼리 붙일수록 수입이 늘어요. 한국어/영어, 모바일 지원.">
+<meta name="keywords" content="스티커 게임, 클리커 게임, 꾸미기 게임, 3D 스티커, 다이컷 스티커, 웹 게임, Three.js, Gemini API, sticker clicker">
+<link rel="canonical" href="https://djai32521.github.io/Sticker_Clicker/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="스티커 클리커 — 눌러서 뽑고 3D 물건에 붙이는 꾸미기 클리커 게임">
+<meta property="og:description" content="프레스를 두드려 스티커를 뽑고 텀블러부터 캠핑카까지 꾸며 보세요. 설치 없이 바로 시작합니다.">
+<meta property="og:url" content="https://djai32521.github.io/Sticker_Clicker/">
+<meta property="og:image" content="https://djai32521.github.io/Sticker_Clicker/og.png">
+<meta name="theme-color" content="#1d7d66">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><path d='M50 6a44 44 0 1 0 44 44L50 6z' fill='%23fff'/><path d='M50 16a34 34 0 1 0 34 34L50 16z' fill='%23ff5a3c'/><path d='M50 6l44 44H62a12 12 0 0 1-12-12z' fill='%23ffd23a'/></svg>">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jua@5.1.0/index.css">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"스티커 클리커 (Sticker Clicker)","url":"https://djai32521.github.io/Sticker_Clicker/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"Clicker","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"스티커를 뽑아 3D 물건 다섯 개를 꾸미는 클리커 게임."}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header class="top">
+  <h1 class="brand" data-i18n="appName">스티커 클리커</h1>
+  <div class="money"><b id="coins">0</b><span id="rate">+0/s</span></div>
+  <div class="clock" id="clock">0:00</div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden data-i18n="demoBadge">데모</span>
+    <button id="soundBtn" aria-label="sound">🔊</button><button id="langBtn" aria-label="language">EN</button><button id="keyBtn" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<main class="board" id="board">
+  <section id="order" class="order"></section>
+  <section class="stage" id="stage">
+    <canvas id="cv" aria-label="3D"></canvas>
+    <div class="turn"><button id="rotL" aria-label="turn left">◀</button><button id="tilt" aria-label="rotate sticker" hidden>⟳</button><button id="rotR" aria-label="turn right">▶</button></div>
+    <button id="peel" class="peel" hidden></button>
+    <p id="hint" class="hint"></p>
+    <div id="pops" aria-hidden="true"></div>
+  </section>
+
+  <section class="press" id="press">
+    <div class="paper"><div class="next"><img id="nextG" alt=""><img id="nextC" alt=""></div><small id="nextN"></small></div>
+    <button id="tap" class="tap"><span class="head"></span><span class="cap" data-i18n="press">꾹!</span></button>
+    <div class="fever"><i id="fever"></i><span id="feverT" data-i18n="fever">피버</span></div>
+  </section>
+
+  <section class="tray" id="tray" aria-label="stickers"></section>
+
+  <aside class="side" id="side">
+    <nav class="tabs" id="tabs"><button data-tab="shop" data-i18n="tabShop">강화</button><button data-tab="die" data-i18n="tabDie">칼틀</button><button data-tab="book" data-i18n="tabBook">도감</button></nav>
+    <div class="pane" id="pane"></div>
+  </aside>
+</main>
+
+<section id="startScr" class="overlay">
+  <div class="die start">
+    <div class="fan" id="fan"></div>
+    <h2 data-i18n="hero">두드려 뽑고,<br>물건에 붙이세요</h2>
+    <p data-i18n="heroSub">프레스를 두드리면 스티커가 나와요. 텀블러부터 캠핑카까지 다섯 의뢰를 끝내면 완성!</p>
+    <div class="btns"><button id="startBtn" class="go" data-i18n="start">의뢰 시작</button><button id="contBtn" class="go" hidden data-i18n="cont">이어서 하기</button><button id="freeBtn" data-i18n="free">자유 꾸미기</button></div>
+    <p class="best" id="best"></p>
+  </div>
+</section>
+
+<section id="shipScr" class="overlay" hidden><div class="die ship" id="ship"></div></section>
+<section id="endScr" class="overlay" hidden><div class="die end" id="end"></div></section>
+
+<aside id="ad-slot" hidden></aside>
+<footer class="foot"><span data-i18n="foot"></span> <a href="https://github.com/djai32521/Sticker_Clicker" target="_blank" rel="noopener">GitHub</a></footer>
+
+<dialog id="aiDlg"><form method="dialog"><h3 id="aiT"></h3><p id="aiP"></p><input id="aiIn" maxlength="80" autocomplete="off"><div id="aiOut"></div><div class="row"><button value="cancel" data-i18n="close">닫기</button><button id="aiGo" type="button" class="go sm" data-i18n="aiGo">만들기</button></div></form></dialog>
+<dialog id="keyDlg"><form method="dialog"><h3 data-i18n="keyTitle"></h3><p data-i18n="keyHelp"></p>
+  <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+  <label><span data-i18n="model"></span><select id="modelSel"><option value="gemini-4-neon" data-i18n="mNeon"></option><option value="gemini-4-carbon" data-i18n="mCarbon"></option><option value="gemini-helium" data-i18n="mHelium"></option><option value="custom" data-i18n="mCustom"></option></select></label>
+  <input id="modelIn" placeholder="gemini-…" hidden>
+  <div class="row"><button value="cancel" data-i18n="cancel"></button><button id="keySave" value="ok" class="go sm" data-i18n="save"></button></div></form></dialog>
+<div id="toast" class="toast" role="status"></div>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
